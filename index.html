@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CheickGPT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:#f5f5f7;font-family:Arial,sans-serif;min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:250px;background:#17181e;padding:20px;border-right:1px solid #30313a}
+.logo{font-size:25px;font-weight:bold;margin-bottom:30px}
+.logo span{color:#9382ff}
+button{cursor:pointer}
+.new{width:100%;padding:13px;background:#292a35;color:white;border:1px solid #444;border-radius:10px;text-align:left}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{padding:20px;border-bottom:1px solid #30313a;font-size:20px;font-weight:bold}
+.chat{width:min(800px,100%);margin:auto;padding:25px 18px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.welcome{text-align:center}
+.orb{width:60px;height:60px;margin:0 auto 20px;border-radius:20px;background:linear-gradient(135deg,#8b7cff,#42c7dd);display:grid;place-items:center;font-size:30px}
+h1{font-size:34px;margin:10px}
+.sub{color:#a4a5b0;margin-bottom:30px}
+.suggestions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.suggestions button{background:#1b1d24;border:1px solid #343640;border-radius:12px;color:white;padding:16px;text-align:left}
+.messages{display:flex;flex-direction:column;gap:20px}
+.msg{display:flex;gap:12px;align-items:flex-start}
+.avatar{background:#302d48;border-radius:10px;padding:8px}
+.bubble{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;padding:5px}
+.composer-wrap{width:min(800px,100%);padding:0 18px 20px;margin:auto}
+.composer{display:flex;gap:10px;align-items:center;background:#1c1e25;border:1px solid #424450;border-radius:16px;padding:10px}
+textarea{flex:1;resize:none;min-height:42px;max-height:150px;background:transparent;color:white;border:0;outline:0;font-size:16px;padding:10px}
+.send{background:#8b7cff;color:white;border:0;border-radius:12px;width:44px;height:44px;font-size:20px}
+.note{text-align:center;color:#858795;font-size:11px;margin-top:10px}
+@media(max-width:650px){.sidebar{display:none}h1{font-size:27px}.suggestions{grid-template-columns:1fr}.chat{padding:20px 12px}.composer-wrap{padding:0 12px 12px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="logo">Cheick<span>GPT</span></div>
+<button class="new" id="newChat">＋ Nouvelle conversation</button>
+<p style="color:#999;margin-top:25px">Votre assistant intelligent</p>
+</aside>
+
+<main class="main">
+<header>Cheick<span style="color:#9382ff">GPT</span></header>
+
+<section class="chat">
+<div class="welcome" id="welcome">
+<div class="orb">✦</div>
+<h1>Comment puis-je t'aider ?</h1>
+<p class="sub">Pose-moi une question, je suis là pour toi.</p>
+<div class="suggestions">
+<button>Explique-moi un sujet difficile</button>
+<button>Aide-moi à rédiger un texte</button>
+<button>Écris un programme informatique</button>
+<button>Donne-moi des idées de projets</button>
+</div>
+</div>
+<div class="messages" id="messages"></div>
+</section>
+
+<div class="composer-wrap">
+<form class="composer" id="form">
+<textarea id="prompt" placeholder="Écris ton message à CheickGPT..." required></textarea>
+<button class="send" type="submit">➤</button>
+</form>
+<div class="note">CheickGPT peut faire des erreurs. Vérifie les informations importantes.</div>
+</div>
+</main>
+</div>
+
+<script>
+const form=document.getElementById("form");
+const promptBox=document.getElementById("prompt");
+const messages=document.getElementById("messages");
+const welcome=document.getElementById("welcome");
+let history=[];
+
+function addMessage(role,text){
+welcome.style.display="none";
+const row=document.createElement("div");
+row.className="msg";
+const avatar=document.createElement("div");
+avatar.className="avatar";
+avatar.textContent=role==="user"?"Vous":"✦";
+const bubble=document.createElement("div");
+bubble.className="bubble";
+bubble.textContent=text;
+row.append(avatar,bubble);
+messages.appendChild(row);
+row.scrollIntoView({behavior:"smooth",block:"end"});
+return bubble;
+}
+
+document.querySelectorAll(".suggestions button").forEach(button=>{
+button.onclick=()=>{promptBox.value=button.textContent;promptBox.focus()};
+});
+
+document.getElementById("newChat").onclick=()=>{
+history=[];
+messages.innerHTML="";
+welcome.style.display="block";
+promptBox.focus();
+};
+
+form.onsubmit=async(e)=>{
+e.preventDefault();
+const text=promptBox.value.trim();
+if(!text)return;
+
+promptBox.value="";
+addMessage("user",text);
+history.push({role:"user",content:text});
+
+const reply=addMessage("assistant","CheickGPT réfléchit...");
+
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({messages:history})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||"Erreur serveur");
+reply.textContent=data.reply;
+history.push({role:"assistant",content:data.reply});
+}catch(error){
+reply.textContent="La connexion à l'intelligence artificielle n'est pas encore configurée. Nous allons bientôt l'activer.";
+}
+};
+
+promptBox.addEventListener("keydown",e=>{
+if(e.key==="Enter"&&!e.shiftKey){
+e.preventDefault();
+form.requestSubmit();
+}
+});
+</script>
+</body>
+</html>
